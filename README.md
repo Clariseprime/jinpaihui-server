@@ -6,7 +6,7 @@
 
 《金牌会》Godot 虚拟币游戏的后端：账号、钱包、邮件、兑换码与运营后台
 
-[简体中文](README.md) · [English](README.en.md)
+[简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Deutsch](README.de.md) · [日本語](README.ja.md) · [Français](README.fr.md)
 
 [![Release](https://img.shields.io/github/v/release/Clariseprime/jinpaihui-server?style=flat-square&color=2ea44f)](https://github.com/Clariseprime/jinpaihui-server/releases)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)
