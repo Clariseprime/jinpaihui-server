@@ -1,0 +1,83 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>金牌会 · 运营中心</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b191b;color:#e7eee8;font:14px/1.6 system-ui;padding:clamp(12px,3vw,36px)}header,nav,.row,.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.row{justify-content:space-between}h1{font:600 26px serif;color:#f6dcab;margin:0}small,label{color:#abc2be}nav{margin:22px 0}button,input,select,textarea{font:inherit;color:inherit;background:#172c2f;padding:9px 13px;border:1px solid #345052;border-radius:9px;max-width:100%}button{cursor:pointer}button:hover,.sel,.primary{background:#edd09a;color:#1b2826}button:disabled{opacity:.5}section,form,article{padding:16px;border:1px solid #2c4849;background:#102326;border-radius:13px;margin-bottom:12px}#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:10px}strong{display:block;font-size:24px;color:#f3dab0}input,textarea{display:block;width:100%}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}.wide{grid-column:1/-1}#msg{color:#efc48e;min-height:26px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 monospace}dialog{background:#132629;color:#eff8f4;border:1px solid #7a958e;border-radius:16px;width:min(650px,92vw)}dialog::backdrop{background:#0009}b{overflow-wrap:anywhere}#lock{max-width:460px;margin:12vh auto}.bar input{width:220px}
+</style>
+<header><h1>金牌会　<small>运营中心</small></h1><button id="exit" hidden>锁定</button></header>
+<div id="msg" role="status"></div>
+<form id="lock"><label class="wide">运营口令<input type="password" id="pin" autocomplete="off" required></label><button class="primary">进入工作台</button></form>
+<main hidden><div id="stats"></div><nav></nav><div id="work"></div><div id="cards"></div><div class="bar" id="pages"></div></main>
+<dialog><button id="close">关闭</button><pre></pre></dialog>
+<script>
+const $=q=>document.querySelector(q), names={users:'玩家',activities:'活动',announcements:'公告',mail:'邮件',code:'兑换码',release:'版本',logs:'操作记录',backup:'备份'}
+let pin='',tab='users',page=0,q='',seq=0,timer
+function el(tag,txt,par,cl=''){let x=document.createElement(tag);x.className=cl;x.textContent=txt;par.append(x);return x}
+function button(p,t,fn,cl=''){let b=el('button',t,p,cl);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg(e.message)}finally{b.disabled=false}};return b}
+function msg(t){$('#msg').textContent=t}
+function show(x){$('pre').textContent=JSON.stringify(x,null,2);$('dialog').showModal()}
+$('#close').onclick=()=>$('dialog').close()
+function lock(){pin='';seq++;$('main').hidden=true;$('#exit').hidden=true;$('#lock').hidden=false;$('dialog').close();for(let s of ['pre','#cards','#work','#stats','#pages','nav'])$(s).replaceChildren();msg('工作台已锁定')}
+$('#exit').onclick=lock
+async function send(action,data={}){
+ clearTimeout(timer);timer=setTimeout(lock,600000)
+ const res=await fetch('/panel/jph'+parent.location.search,{method:'POST',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','X-JPH-Pin':pin},body:JSON.stringify({action,...data})})
+ const x=await res.json();if(!res.ok){if([401,403].includes(res.status))lock();throw Error(typeof x.detail==='string'?x.detail:'请求失败 '+res.status+'，请核对口令和服务状态')}
+ return x
+}
+$('#lock').onsubmit=async e=>{e.preventDefault();pin=$('#pin').value;$('#pin').value='';try{await load('users')}catch(err){msg(err.message)}}
+function date(t){return t?new Date(t*1000).toLocaleString():'暂无'}
+function field(f,label,key,type='text',v='',required=true){
+ let l=el('label',label,f),i=el(type==='textarea'?'textarea':'input','',l)
+ if(type!=='textarea')i.type=type;else l.className='wide'
+ i.name=key;i.required=required;i.value=v;if(type==='number')i.min=0
+}
+function editor(w){
+ const f=el('form','',w)
+ if(tab==='release'){
+ field(f,'来源版本','source');field(f,'目标版本','id');field(f,'已放入 updates 的文件名','filename');field(f,'更新日志','content','textarea')
+ el('small','只登记候选包和计算 SHA-256，不修改在线更新清单。',f,'wide')
+ }else{
+ field(f,tab==='code'?'兑换码 · 至少 8 位':'唯一编号 · 英文或数字','id')
+ field(f,'标题','title');if(tab==='mail'||tab==='code')field(f,'目标 UID · 0 为全服','uid','number',0)
+ if(tab!=='announcements')field(f,'筹码奖励','coins','number',0)
+ if(tab==='code')field(f,'总次数 · 0 不限','limit','number',1)
+ field(f,'开始 · 北京时间','start','datetime-local');field(f,'结束 · 北京时间','end','datetime-local')
+ field(f,'正文','content','textarea')
+ el('small','同一编号不能重复使用。已生效条目可撤回，改发奖励需新编号。',f,'wide')
+ }
+ let submit=el('button',tab==='release'?'校验并登记':'确认创建',f,'primary')
+ f.onsubmit=async e=>{e.preventDefault();let d=Object.fromEntries(new FormData(f));for(let k of ['uid','limit','coins'])if(k in d)d[k]=Number(d[k]);for(let k of ['start','end'])if(k in d)d[k]+=':00+08:00'
+ if(!confirm(names[tab]+' · '+d.id+'\n'+(d.title||d.filename)+'\n'+('uid'in d?'目标 '+(d.uid||'全服'):'')+' '+(d.coins||0)+' 筹码\n确认提交？'))return
+ submit.disabled=true;try{await send(tab==='release'?'stage':'add',{...d,kind:tab});await load(tab)}catch(e){msg(e.message)}finally{submit.disabled=false}}
+}
+async function load(to=tab,p=0){
+ let id=++seq; msg('读取中…')
+ let kind=['users','logs','backup'].includes(to)?'mail':to
+ let x=await send('list',{kind,page:p,q});if(id!==seq||!pin)return
+ tab=to;page=p;$('#lock').hidden=true;$('#exit').hidden=false;$('main').hidden=false
+ msg('统计采用北京时间，近 5 分钟为认证请求人数。')
+ for(let s of ['#cards','#work','#stats','#pages','nav'])$(s).replaceChildren()
+ for(let [k,t] of Object.entries({users:'玩家总数',fresh:'今日注册',active:'今日活跃',recent:'近 5 分钟',received:'邮件及码领取'}))el('strong',x.stats[k],el('article',t,$('#stats')))
+ for(let k in names)button($('nav'),names[k],()=>load(k),k===tab?'sel':'')
+ let w=$('#work'),cards=$('#cards'),rows=x.items
+ if(tab==='users'){
+ let bar=el('div','',w,'bar'),i=el('input','',bar);i.placeholder='用户名或 UID';i.value=q;button(bar,'搜索',()=>{q=i.value;return load()});el('small',x.total+' 人',bar);rows=x.users
+ }else if(tab==='logs')rows=x.logs
+ else if(tab==='backup'){button(w,'在线备份并校验',async()=>{if(confirm('在服务端创建一份完整数据库备份？')){await send('backup');await load()}});rows=x.backups}
+ else{if(tab==='release')el('pre','在线清单 '+JSON.stringify(x.current,null,2),w);editor(w)}
+ if(!rows.length)el('article','暂无记录',cards)
+ for(let r of rows){
+ let a=el('article','',cards),line=el('div','',a,'row')
+ if(tab==='users'){
+ el('b','#'+r.id+'　'+r.username+(r.banned?'　已停用':''),line);button(line,'查看档案',async()=>{const detail=await send('person',{uid:r.id});if(pin)show(detail)})
+ button(line,r.banned?'解封':'封禁',async()=>{let reason=prompt('确认操作 '+r.username+'？请填写原因');if(reason){await send(r.banned?'unban':'ban',{uid:r.id,content:reason});await load(tab,page)}})
+ el('small','注册 '+date(r.created_at)+' · 登录 '+date(r.login)+' · 存档 v'+(r.version??0)+' · 最近请求 '+date(r.seen),a)
+ }else if(tab==='logs')el('span',date(r.at)+'　'+r.actor+'　'+r.action+'　'+r.target+'　'+r.detail,line)
+ else if(tab==='backup')el('span',r,line)
+ else{
+ el('b',r.id+'　'+(r.title||r.filename)+(r.enabled?'':' · 已撤回'),line)
+ if(r.enabled)button(line,'撤回',async()=>{if(confirm('撤回 '+r.id+'？')){await send('disable',{kind,id:r.id});await load(tab,page)}})
+ el('pre',JSON.stringify(r,null,2),a)
+ }}
+ if(page)button($('#pages'),'上一页',()=>load(tab,page-1));if(rows.length===30)button($('#pages'),'下一页',()=>load(tab,page+1));button($('#pages'),'刷新',()=>load(tab,page))
+}
+</script></html>
