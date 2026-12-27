@@ -25,6 +25,48 @@ Jinpaihui es un juego entre amigos con moneda puramente virtual (sin dinero real
 - **Consola ops** — localhost + PIN
 - **Límite de tasa** y copias diarias
 
----
+## 🧭 Arquitectura
 
-> Full documentation: [简体中文](https://github.com/Clariseprime/jinpaihui-server/blob/main/README.md#readme) · [English](https://github.com/Clariseprime/jinpaihui-server/blob/main/README.en.md#readme)
+```mermaid
+flowchart LR
+    A[Cliente Godot] -->|HTTPS API| B[app.py<br/>FastAPI]
+    B --> C[(SQLite)]
+    D[admin.html] -->|solo local| E[ops.py]
+    E --> C
+```
+
+- `app.py` — API del juego: cuentas, billetera, correo, códigos
+- `ops.py` — servicio de operaciones: solo localhost, PIN
+- `admin.html` — página de administración
+
+## 📦 Ejecutar
+
+```bash
+pip install fastapi uvicorn
+uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+> Edición pública: configuración de producción, base de datos y credenciales no están en el repo.
+
+## ❓ Preguntas frecuentes
+
+<details>
+<summary><b>¿Es apuestas con dinero real?</b></summary>
+
+No. Moneda puramente virtual entre amigos, sin depósitos ni retiros, sin PvP.
+</details>
+
+<details>
+<summary><b>¿Por qué el cliente liquida?</b></summary>
+
+Prioridad a la sensación y al juego offline; el servidor es el registro autoritativo de cuentas y activos, con reclamos atómicos.
+</details>
+
+## 🗺 Hoja de ruta
+
+- [x] Cuentas y billetera
+- [x] Reclamos atómicos
+- [x] Correo y códigos
+- [x] Consola ops y límites
+- [ ] Billetera autoritativa en servidor
+- [ ] Clasificación

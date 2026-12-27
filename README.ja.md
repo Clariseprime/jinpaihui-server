@@ -25,6 +25,48 @@ Jinpaihui は純粋なバーチャル通貨の友達同士のゲーム（リア�
 - **運営コンソール** — localhost + PIN
 - **レート制限**と日次バックアップ
 
----
+## 🧭 アーキテクチャ
 
-> Full documentation: [简体中文](https://github.com/Clariseprime/jinpaihui-server/blob/main/README.md#readme) · [English](https://github.com/Clariseprime/jinpaihui-server/blob/main/README.en.md#readme)
+```mermaid
+flowchart LR
+    A[Godot クライアント] -->|HTTPS API| B[app.py<br/>FastAPI]
+    B --> C[(SQLite)]
+    D[admin.html] -->|ローカルのみ| E[ops.py]
+    E --> C
+```
+
+- `app.py` — ゲームAPI：アカウント、ウォレット、メール、コード
+- `ops.py` — 運営サービス：localhost のみ、PIN
+- `admin.html` — 管理ページ
+
+## 📦 実行
+
+```bash
+pip install fastapi uvicorn
+uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+> 公開版：本番設定・データベース・認証情報はリポジトリにありません。
+
+## ❓ よくある質問
+
+<details>
+<summary><b>リアルマネーの賭博ですか？</b></summary>
+
+違います。友達同士の純バーチャル通貨で、入出金なし、PvPなしです。
+</details>
+
+<details>
+<summary><b>なぜクライアント精算？</b></summary>
+
+手触りとオフライン優先。サーバーはアカウントと資産の権威ある記録で、報酬受取はアトミックです。
+</details>
+
+## 🗺 ロードマップ
+
+- [x] アカウントとウォレット
+- [x] アトミック報酬
+- [x] メールとコード
+- [x] 運営コンソールと制限
+- [ ] サーバー権威ウォレット
+- [ ] ランキング
